@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DiaCare AI | Diabetes Risk Assessment</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#0f766e">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .navbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 20px; font-weight: 800; color: #0f766e; }
+    .btn-demo { padding: 8px 14px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; font-weight: 600; cursor: pointer; margin-left: 8px; }
+    .btn-demo:hover { background: #f0fdfa; border-color: #0f766e; color: #0f766e; }
+    .hero { background: #0f766e; color: #fff; padding: 28px 32px; }
+    .hero h1 { font-size: 24px; margin-bottom: 4px; }
+    .hero p { font-size: 14px; color: #ccfbf1; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+    .grid-main { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; margin-bottom: 24px; }
+    @media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
+    .card { background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+    .card h2 { font-size: 18px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 600px) { .row-3 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #1e293b; }
+    label span { font-size: 11px; color: #64748b; font-weight: 400; }
+    input, select { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: #0f766e; }
+    .btn-submit { width: 100%; padding: 13px; background: #0f766e; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    .btn-submit:hover { background: #115e59; }
+    .res-box { padding: 18px; border-radius: 10px; }
+    .res-high { background: #fef2f2; border: 2px solid #f87171; color: #991b1b; }
+    .res-low { background: #f0fdf4; border: 2px solid #4ade80; color: #166534; }
+    .res-empty { background: #f8fafc; border: 2px dashed #cbd5e1; padding: 28px; text-align: center; color: #64748b; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #475569; }
+    .badge-1 { background: #fee2e2; color: #b91c1c; padding: 3px 8px; border-radius: 99px; font-weight: 700; font-size: 12px; }
+    .badge-0 { background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 99px; font-weight: 700; font-size: 12px; }
+    .err { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="brand">+ DiaCare AI</div>
+    <div>
+      <button type="button" class="btn-demo" onclick="fillDemo('high')">High-Risk Demo</button>
+      <button type="button" class="btn-demo" onclick="fillDemo('low')">Low-Risk Demo</button>
+    </div>
+  </div>
+  <div class="hero">
+    <h1>Diabetes Risk Prediction &amp; Patient Registry</h1>
+    <p>Enter all 8 dataset features below to predict diabetes risk and save records to Neon Cloud Database.</p>
+  </div>
+  <div class="container">
+    <div class="grid-main">
+      <div class="card">
+        <h2>Patient Input Parameters (8 Features + Name)</h2>
+        {% if error %}<div class="err">Error: {{ error }}</div>{% endif %}
+        <form method="POST">
+          <div class="row-3">
+            <div>
+              <label>Patient Name <span>(for DB record)</span></label>
+              <input type="text" name="patient_name" id="patient_name" placeholder="e.g. Rahul Sharma" value="{{ request.form.get('patient_name', '') }}">
+            </div>
+            <div>
+              <label>Gender <span>(gender)</span></label>
+              <select name="gender" id="gender">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label>Age <span>(age)</span></label>
+              <input type="number" name="age" id="age" step="any" placeholder="e.g. 45" value="{{ request.form.get('age', '') }}" required>
+            </div>
+          </div>
+          <div class="row-3">
+            <div>
+              <label>Hypertension <span>(hypertension)</span></label>
+              <select name="hypertension" id="hypertension">
+                <option value="0">No (0)</option>
+                <option value="1">Yes (1)</option>
+              </select>
+            </div>
+            <div>
+              <label>Heart Disease <span>(heart_disease)</span></label>
+              <select name="heart_disease" id="heart_disease">
+                <option value="0">No (0)</option>
+                <option value="1">Yes (1)</option>
+              </select>
+            </div>
+            <div>
+              <label>Smoking History <span>(smoking_history)</span></label>
+              <select name="smoking_history" id="smoking_history">
+                <option value="never">never</option>
+                <option value="No Info">No Info</option>
+                <option value="current">current</option>
+                <option value="former">former</option>
+                <option value="ever">ever</option>
+                <option value="not current">not current</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-3">
+            <div>
+              <label>BMI <span>(bmi)</span></label>
+              <input type="number" name="bmi" id="bmi" step="any" placeholder="e.g. 25.19" value="{{ request.form.get('bmi', '') }}" required>
+            </div>
+            <div>
+              <label>HbA1c Level <span>(HbA1c_level)</span></label>
+              <input type="number" name="hba1c" id="hba1c" step="any" placeholder="e.g. 6.6" value="{{ request.form.get('hba1c', '') }}" required>
+            </div>
+            <div>
+              <label>Blood Glucose <span>(blood_glucose_level)</span></label>
+              <input type="number" name="glucose" id="glucose" step="any" placeholder="e.g. 140" value="{{ request.form.get('glucose', '') }}" required>
+            </div>
+          </div>
+          <button type="submit" class="btn-submit">Predict</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Prediction Output (diabetes)</h2>
+        {% if result is not none %}
+          <div class="res-box {{ 'res-high' if result == 1 else 'res-low' }}">
+            <h3>{{ 'Diabetes Risk: YES (1)' if result == 1 else 'Diabetes Risk: NO (0)' }}</h3>
+            <p style="margin-top:8px;font-size:16px;"><strong>Probability: {{ prob }}%</strong></p>
+            <p style="margin-top:6px;font-size:13px;">Record saved to Neon Cloud Database.</p>
+          </div>
+        {% else %}
+          <div class="res-empty">Fill all 8 inputs on the left and click <strong>Predict </strong>.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Saved Patient Records (Neon Cloud Postgres)</h2>
+      {% if history %}
+        <table>
+          <thead><tr><th>Patient</th><th>Gender/Age</th><th>BMI</th><th>HbA1c</th><th>Glucose</th><th>diabetes</th><th>Probability</th><th>Time</th></tr></thead>
+          <tbody>
+            {% for r in history %}
+              <tr>
+                <td><strong>{{ r[0] }}</strong></td>
+                <td>{{ r[1] }}, {{ r[2]|int }}</td>
+                <td>{{ r[3] }}</td>
+                <td>{{ r[4] }}</td>
+                <td>{{ r[5]|int }}</td>
+                <td>{% if r[6] == 1 %}<span class="badge-1">1 (High)</span>{% else %}<span class="badge-0">0 (Low)</span>{% endif %}</td>
+                <td><strong>{{ r[7] }}%</strong></td>
+                <td>{{ r[8].strftime('%Y-%m-%d %H:%M') if r[8] else '' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p style="color:#64748b;text-align:center;padding:16px;">No records saved yet. Run a prediction above!</p>
+      {% endif %}
+    </div>
+  </div>
+  <script>
+    function fillDemo(t) {
+      if (t === 'high') {
+        document.getElementById('patient_name').value = 'Amit Verma';
+        document.getElementById('gender').value = 'Male';
+        document.getElementById('age').value = '62';
+        document.getElementById('hypertension').value = '1';
+        document.getElementById('heart_disease').value = '1';
+        document.getElementById('smoking_history').value = 'current';
+        document.getElementById('bmi').value = '33.4';
+        document.getElementById('hba1c').value = '8.2';
+        document.getElementById('glucose').value = '220';
+      } else {
+        document.getElementById('patient_name').value = 'Priya Nair';
+        document.getElementById('gender').value = 'Female';
+        document.getElementById('age').value = '28';
+        document.getElementById('hypertension').value = '0';
+        document.getElementById('heart_disease').value = '0';
+        document.getElementById('smoking_history').value = 'never';
+        document.getElementById('bmi').value = '21.5';
+        document.getElementById('hba1c').value = '5.0';
+        document.getElementById('glucose').value = '95';
